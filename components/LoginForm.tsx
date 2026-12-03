@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import Logo from "@/components/Logo";
 import MetaMark from "@/components/MetaMark";
 import { getCurrentUser, loginUser } from "@/lib/auth";
@@ -40,8 +41,17 @@ export default function LoginForm() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const identifierRef = useRef<HTMLInputElement>(null);
+
+  // Arrivée depuis « J'ai déjà un compte » : curseur dans le premier champ
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("focus") === "identifier") {
+      identifierRef.current?.focus();
+    }
+  }, []);
 
   // Si la personne est déjà connectée, on l'envoie directement à l'accueil
   useEffect(() => {
@@ -117,6 +127,7 @@ export default function LoginForm() {
               style={{ gap: "2.2cqw" }}
             >
               <input
+                ref={identifierRef}
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
@@ -125,15 +136,39 @@ export default function LoginForm() {
                 className={fieldClass}
                 style={fieldStyle}
               />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mot de passe"
-                autoComplete="current-password"
-                className={fieldClass}
-                style={fieldStyle}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setPassword(next);
+                    if (!next) setShowPassword(false);
+                  }}
+                  placeholder="Mot de passe"
+                  autoComplete="current-password"
+                  className={fieldClass}
+                  style={{
+                    ...fieldStyle,
+                    paddingRight: password ? "11cqw" : fieldStyle.paddingInline,
+                  }}
+                />
+                {password && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    className="absolute top-1/2 -translate-y-1/2 cursor-pointer text-[#1C1E21]"
+                    style={{ right: "3.1cqw" }}
+                  >
+                    {showPassword ? (
+                      <Eye style={{ width: "4.6cqw", height: "4.6cqw" }} strokeWidth={1.8} />
+                    ) : (
+                      <EyeOff style={{ width: "4.6cqw", height: "4.6cqw" }} strokeWidth={1.8} />
+                    )}
+                  </button>
+                )}
+              </div>
 
               {error && <p className="text-sm text-[#E41E3F]">{error}</p>}
 

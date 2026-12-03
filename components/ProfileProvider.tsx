@@ -2,9 +2,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, LogOut, Trash2 } from "lucide-react";
+import { Camera, ChevronDown, LogOut, Trash2, User as UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { getCurrentUser, logoutUser, updateUserPhoto, type User } from "@/lib/auth";
 
 type ProfileContextType = {
@@ -17,7 +16,7 @@ type ProfileContextType = {
 
 const ProfileContext = createContext<ProfileContextType | null>(null);
 
-// Entoure la page d'accueil : vérifie qu'une personne est connectée, sinon renvoie vers la connexion
+// Entoure les pages connectées : vérifie qu'une personne est connectée, sinon renvoie vers la connexion
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
@@ -31,7 +30,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       .catch(() => router.replace("/"));
   }, [router]);
 
-  if (!user) return <div className="min-h-screen bg-[#18191A]" />;
+  if (!user) return <div className="min-h-screen bg-[#F0F2F5]" />;
 
   function applyPhoto(data: string) {
     if (!user) return;
@@ -39,7 +38,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     updateUserPhoto(user.id, data).catch(() => {});
   }
 
-  // Lit la photo choisie, la recadre en carré (256 px), l'affiche et l'enregistre
   function changePhoto(file: File) {
     if (!file.type.startsWith("image/")) return;
     const reader = new FileReader();
@@ -66,7 +64,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     reader.readAsDataURL(file);
   }
 
-  // Supprime la photo : on revient à la lettre du prénom
   function removePhoto() {
     applyPhoto("");
   }
@@ -78,7 +75,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ProfileContext.Provider value={{ user, photo: user.photo ?? "", changePhoto, removePhoto, logout }}>
+    <ProfileContext.Provider
+      value={{ user, photo: user.photo ?? "", changePhoto, removePhoto, logout }}
+    >
       {children}
     </ProfileContext.Provider>
   );
@@ -90,65 +89,89 @@ export function useProfile(): ProfileContextType {
   return ctx;
 }
 
-// Prénom (ou nom complet avec full) de la personne connectée
 export function MyName({ full = false }: { full?: boolean }) {
   const { user } = useProfile();
   return <>{full ? `${user.firstName} ${user.lastName}` : user.firstName}</>;
 }
 
-// Avatar de la personne connectée. Avec editable, un clic ouvre un petit menu :
-// choisir / changer la photo, ou la supprimer.
 export function MyAvatar({
   className = "size-10",
   editable = false,
-  badge = false,
+  headerMenu = false,
+  onOpenProfile,
 }: {
   className?: string;
   editable?: boolean;
-  badge?: boolean;
+  headerMenu?: boolean;
+  onOpenProfile?: () => void;
 }) {
-  const { user, photo, changePhoto, removePhoto } = useProfile();
+  const { user, photo, changePhoto, removePhoto, logout } = useProfile();
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
 
   const face = (
     <Avatar className={className}>
       {photo && <AvatarImage src={photo} alt="Ma photo de profil" />}
-      <AvatarFallback>{user.firstName[0]?.toUpperCase()}</AvatarFallback>
+      <AvatarFallback className="bg-[#BCC0C4] font-semibold text-white">
+        {user.firstName[0]?.toUpperCase()}
+      </AvatarFallback>
     </Avatar>
   );
 
-  if (!editable) return face;
+  if (!editable && !headerMenu) return face;
 
   const itemClass =
-    "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[15px] text-[#E4E6EB] hover:bg-[#3A3B3C]";
+    "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14.5px] font-medium text-[#050505] hover:bg-[#F0F2F5]";
 
   return (
     <span className="relative inline-flex">
       <button
         type="button"
-        aria-label="Photo de profil"
-        title="Photo de profil"
+        aria-label="Menu du compte"
+        title="Compte"
         onClick={() => setOpen((v) => !v)}
-        className="rounded-full"
+        className="relative cursor-pointer rounded-full outline-none"
       >
         {face}
+        {headerMenu && (
+          <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full border-2 border-white bg-[#E4E6EB] text-[#050505]">
+            <ChevronDown className="size-2.5" strokeWidth={2.6} />
+          </span>
+        )}
       </button>
-      {badge && (
-        <span className="pointer-events-none absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-[#3A3B3C] text-[#E4E6EB]">
-          <Camera className="size-2.5" />
-        </span>
-      )}
 
       {open && (
         <>
-          {/* Zone invisible : un clic à côté ferme le menu */}
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            className={`absolute top-full z-50 mt-2 w-56 rounded-lg border border-[#3E4042] bg-[#242526] p-1 shadow-lg ${
-              badge ? "left-0" : "right-0"
-            }`}
-          >
+          <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-[#E4E6EB] bg-white p-2 shadow-[0_12px_28px_rgba(0,0,0,0.18)]">
+            <div className="mb-1.5 flex items-center gap-3 rounded-lg p-2">
+              {face}
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-semibold text-[#050505]">
+                  {user.firstName} {user.lastName}
+                </p>
+                <p className="truncate text-xs text-[#65676B]">
+                  {user.email ?? user.phone ?? "Compte Facebook"}
+                </p>
+              </div>
+            </div>
+
+            <div className="my-1 border-t border-[#E4E6EB]" />
+
+            {onOpenProfile && (
+              <button
+                type="button"
+                className={itemClass}
+                onClick={() => {
+                  setOpen(false);
+                  onOpenProfile();
+                }}
+              >
+                <UserIcon className="size-4 text-[#65676B]" />
+                Voir mon profil
+              </button>
+            )}
+
             <button
               type="button"
               className={itemClass}
@@ -157,13 +180,14 @@ export function MyAvatar({
                 fileRef.current?.click();
               }}
             >
-              <Camera className="size-4" />
-              {photo ? "Changer la photo" : "Ajouter une photo"}
+              <Camera className="size-4 text-[#65676B]" />
+              {photo ? "Changer la photo de profil" : "Ajouter une photo de profil"}
             </button>
+
             {photo && (
               <button
                 type="button"
-                className={`${itemClass} text-[#F3425F] hover:text-[#F3425F]`}
+                className={`${itemClass} text-[#E41E3F]`}
                 onClick={() => {
                   setOpen(false);
                   removePhoto();
@@ -172,6 +196,23 @@ export function MyAvatar({
                 <Trash2 className="size-4" />
                 Supprimer la photo
               </button>
+            )}
+
+            {headerMenu && (
+              <>
+                <div className="my-1 border-t border-[#E4E6EB]" />
+                <button
+                  type="button"
+                  className={itemClass}
+                  onClick={() => {
+                    setOpen(false);
+                    logout();
+                  }}
+                >
+                  <LogOut className="size-4 text-[#65676B]" />
+                  Se déconnecter
+                </button>
+              </>
             )}
           </div>
         </>
@@ -189,22 +230,5 @@ export function MyAvatar({
         }}
       />
     </span>
-  );
-}
-
-// Bouton de déconnexion
-export function LogoutButton() {
-  const { logout } = useProfile();
-  return (
-    <Button
-      variant="secondary"
-      size="icon"
-      aria-label="Se déconnecter"
-      title="Se déconnecter"
-      onClick={logout}
-      className="size-10 rounded-full bg-[#3A3B3C] text-[#E4E6EB] hover:bg-[#4E4F50]"
-    >
-      <LogOut className="size-5" />
-    </Button>
   );
 }

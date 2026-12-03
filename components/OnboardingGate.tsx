@@ -14,6 +14,10 @@ export default function OnboardingGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    if (user.verified === false) {
+      router.replace("/confirmation");
+      return;
+    }
     loadItem<boolean>(`onboarded:${user.id}`)
       .then((done) => {
         if (cancelled) return;
@@ -26,8 +30,8 @@ export default function OnboardingGate({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user.id, router]);
+  }, [user.id, user.verified, router]);
 
-  if (!ok) return <div className="min-h-screen bg-[#18191A]" />;
+  if (!ok) return <div className="min-h-screen bg-[#F0F2F5]" />;
   return <>{children}</>;
 }

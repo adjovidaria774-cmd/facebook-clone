@@ -1,5 +1,5 @@
-import WelcomeFriends from "@/components/WelcomeFriends";
+import WelcomeSplash from "@/components/WelcomeSplash";
 
 export default function BienvenuePage() {
-  return <WelcomeFriends />;
+  return <WelcomeSplash />;
 }

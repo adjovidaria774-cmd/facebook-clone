@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { ChevronDown, ChevronLeft, Eye, EyeOff } from "lucide-react";
 import { isEmail, isPhone, registerUser } from "@/lib/auth";
 import { loadItem, saveItem } from "@/lib/db";
 import { Figtree } from "next/font/google";
@@ -65,9 +65,6 @@ const PRONOUN_OPTIONS: Option[] = [
   { value: "il", label: "Il : « Souhaitez-lui un bon anniversaire ! »" },
   { value: "ils", label: "Ils : « Souhaitez-leur un bon anniversaire ! »" },
 ];
-
-// Vrai s'il y a au moins un signe : ni lettre (accentuée ou non), ni chiffre, ni espace
-const hasSymbol = (value: string) => /[^A-Za-z0-9À-ÿ\s]/.test(value);
 
 const FOOTER_LANGS = [
   "Français (France)", "English (US)", "العربية", "Español",
@@ -340,6 +337,7 @@ export default function SignupForm() {
   const [customGender, setCustomGender] = useState("");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -411,12 +409,8 @@ export default function SignupForm() {
       );
       return;
     }
-    if (password.length < 6) {
-      setError("Le mot de passe doit contenir au moins 6 caractères.");
-      return;
-    }
-    if (!hasSymbol(password)) {
-      setError("Le mot de passe doit contenir au moins un signe (par exemple ! @ # &).");
+    if (password.length < 8) {
+      setError("Le mot de passe doit contenir au moins 8 caractères.");
       return;
     }
 
@@ -429,7 +423,7 @@ export default function SignupForm() {
         return;
       }
       await saveItem("signup-draft", null).catch(() => {}); // le brouillon n'est plus utile
-      router.push("/bienvenue"); // la personne est connectée directement
+      router.push("/confirmation"); // étape de confirmation du code à 5 chiffres
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue. Réessaie.");
       setBusy(false);
@@ -588,15 +582,45 @@ export default function SignupForm() {
             </p>
 
             <Label top="2.8cqw">Mot de passe</Label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mot de passe"
-              autoComplete="new-password"
-              className={fieldClass}
-              style={fieldStyle}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setPassword(next);
+                  if (!next) setShowPassword(false);
+                }}
+                placeholder="Mot de passe"
+                autoComplete="new-password"
+                className={fieldClass}
+                style={{
+                  ...fieldStyle,
+                  paddingRight: password ? "max(44px, 10cqw)" : fieldStyle.paddingInline,
+                }}
+              />
+              {password && (
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  className="absolute top-1/2 -translate-y-1/2 cursor-pointer text-[#1C1E21]"
+                  style={{ right: "max(12px, 3cqw)" }}
+                >
+                  {showPassword ? (
+                    <Eye
+                      style={{ width: "max(18px, 4.2cqw)", height: "max(18px, 4.2cqw)" }}
+                      strokeWidth={1.8}
+                    />
+                  ) : (
+                    <EyeOff
+                      style={{ width: "max(18px, 4.2cqw)", height: "max(18px, 4.2cqw)" }}
+                      strokeWidth={1.8}
+                    />
+                  )}
+                </button>
+              )}
+            </div>
 
             <p style={{ ...paragraphStyle, marginTop: "5.8cqw" }}>
               Il se pourrait que des personnes utilisant notre service aient importé vos
@@ -636,7 +660,7 @@ export default function SignupForm() {
             </button>
 
             <a
-              href="/"
+              href="/?focus=identifier"
               className="flex w-full cursor-pointer items-center justify-center bg-[#F2F3F5] font-medium text-[#1C1E21] hover:bg-[#E4E6EB]"
               style={{ ...pillStyle, marginTop: "2.2cqw" }}
             >
